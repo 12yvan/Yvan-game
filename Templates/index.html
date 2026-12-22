@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Online Tic Tac Toe</title>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <style>
+        body {
+            background: #172033;
+            color: white;
+            font-family: Arial;
+            text-align: center;
+            padding: 30px;
+        }
+
+        input, button {
+            padding: 12px;
+            margin: 5px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            cursor: pointer;
+            background: #2878ee;
+            color: white;
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 90px);
+            gap: 8px;
+            justify-content: center;
+            margin: 25px;
+        }
+
+        .cell {
+            width: 90px;
+            height: 90px;
+            font-size: 35px;
+            background: #30415e;
+            color: white;
+        }
+
+        #status {
+            margin: 20px;
+            font-size: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🎮 Online Tic Tac Toe</h1>
+
+    <input id="room" placeholder="Enter room code">
+
+    <button onclick="joinGame()">Join Game</button>
+
+    <p id="roomInfo">Create or join a room</p>
+
+    <p id="status">Waiting for players...</p>
+
+    <div id="board"></div>
+
+    <script>
+        const socket = io();
+
+        let mySymbol = null;
+        let currentRoom = null;
+
+        const board = document.getElementById("board");
+
+        for (let i = 0; i < 9; i++) {
+            const button = document.createElement("button");
+
+            button.className = "cell";
+            button.onclick = () => {
+                socket.emit("make_move", {
+                    position: i
+                });
+            };
+
+            board.appendChild(button);
+        }
+
+        function joinGame() {
+            const room = document.getElementById("room").value;
+
+            socket.emit("join_game", {
+                room: room
+            });
+        }
+
+        socket.on("joined", data => {
+            mySymbol = data.symbol;
+            currentRoom = data.room;
+
+            document.getElementById("roomInfo").innerText =
+                "Room: " + currentRoom +
+                " | You are: " + mySymbol;
+        });
+
+        socket.on("update_game", game => {
+            const cells = document.querySelectorAll(".cell");
+
+            game.board.forEach((value, index) => {
+                cells[index].innerText = value;
+            });
+
+            if (game.winner === "DRAW") {
+                document.getElementById("status").innerText =
+                    "It's a draw!";
+            } else if (game.winner) {
+                document.getElementById("status").innerText =
+                    game.winner + " wins!";
+            } else {
+                document.getElementById("status").innerText =
+                    "Turn: " + game.turn;
+            }
+        });
+
+        socket.on("error_message", message => {
+            alert(message);
+        });
+
+        socket.on("player_left", () => {
+            document.getElementById("status").innerText =
+                "Your opponent disconnected!";
+        });
+    </script>
+
+</body>
+</html>
